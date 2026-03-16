@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#f2f3f7;
+}
+
+table{
+width:100%;
+border-spacing:6px;
+}
+
+th{
+background:#e6e6e6;
+padding:8px;
+border-radius:8px;
+font-size:13px;
+position:relative;
+}
+
+td{
+background:white;
+border-radius:8px;
+text-align:center;
+}
+
+input{
+width:100%;
+border:none;
+text-align:center;
+padding:6px;
+outline:none;
+}
+
+.price{
+border-bottom:1px solid #eee;
+}
+
+.qty{
+font-size:12px;
+color:#666;
+}
+
+.addBtn{
+position:absolute;
+right:4px;
+top:4px;
+background:#18a058;
+color:white;
+border:none;
+border-radius:50%;
+width:18px;
+height:18px;
+font-size:12px;
+cursor:pointer;
+}
+
+.saveBtn{
+width:100%;
+margin-top:6px;
+padding:14px;
+background:#2f6fd6;
+color:white;
+border:none;
+border-radius:10px;
+font-size:16px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<table>
+
+<thead>
+<tr id="headerRow"></tr>
+</thead>
+
+<tbody id="tbody"></tbody>
+
+</table>
+
+<button class="saveBtn" onclick="saveData()">SAVE</button>
+
+<script>
+
+let buyCols=2
+let sellCols=2
+let rows=12
+
+function buildHeader(){
+
+let h=document.getElementById("headerRow")
+h.innerHTML=""
+
+let th=document.createElement("th")
+th.innerText="Mã"
+h.appendChild(th)
+
+for(let i=1;i<=buyCols;i++){
+
+let th=document.createElement("th")
+th.className="buy"
+th.innerText="Mua"+i
+
+if(i===buyCols){
+
+let btn=document.createElement("button")
+btn.className="addBtn"
+btn.innerText="+"
+btn.onclick=addBuy
+
+th.appendChild(btn)
+
+}
+
+h.appendChild(th)
+
+}
+
+for(let i=1;i<=sellCols;i++){
+
+let th=document.createElement("th")
+th.className="sell"
+th.innerText="Bán"+i
+
+if(i===sellCols){
+
+let btn=document.createElement("button")
+btn.className="addBtn"
+btn.innerText="+"
+btn.onclick=addSell
+
+th.appendChild(btn)
+
+}
+
+h.appendChild(th)
+
+}
+
+let sl=document.createElement("th")
+sl.innerText="SL"
+
+let avg=document.createElement("th")
+avg.innerText="Giá TB"
+
+let m=document.createElement("th")
+m.innerText="Giá TT"
+
+h.appendChild(sl)
+h.appendChild(avg)
+h.appendChild(m)
+
+}
+
+function tradeCell(){
+
+let td=document.createElement("td")
+
+td.innerHTML=`
+<input class="price" placeholder="Giá">
+<input class="qty" placeholder="KL">
+`
+
+return td
+
+}
+
+function buildRows(){
+
+let body=document.getElementById("tbody")
+body.innerHTML=""
+
+for(let r=0;r<rows;r++){
+
+let tr=document.createElement("tr")
+
+let code=document.createElement("td")
+code.innerHTML=`<input class="code" placeholder="Mã CP">`
+tr.appendChild(code)
+
+for(let i=0;i<buyCols;i++) tr.appendChild(tradeCell())
+
+for(let i=0;i<sellCols;i++) tr.appendChild(tradeCell())
+
+let sl=document.createElement("td")
+sl.className="sl"
+sl.innerText="0"
+
+let avg=document.createElement("td")
+avg.className="avg"
+avg.innerText="0"
+
+let market=document.createElement("td")
+market.innerHTML=`<input class="market" placeholder="Giá TT">`
+
+tr.appendChild(sl)
+tr.appendChild(avg)
+tr.appendChild(market)
+
+body.appendChild(tr)
+
+}
+
+}
+
+function rebuild(){
+
+buildHeader()
+buildRows()
+
+}
+
+rebuild()
+
+function addBuy(){
+
+buyCols++
+rebuild()
+
+}
+
+function addSell(){
+
+sellCols++
+rebuild()
+
+}
+
+document.addEventListener("input",calc)
+
+function calc(){
+
+document.querySelectorAll("#tbody tr").forEach(r=>{
+
+let prices=r.querySelectorAll(".price")
+let qtys=r.querySelectorAll(".qty")
+
+let buyQty=0
+let buyCost=0
+let sellQty=0
+
+prices.forEach((p,i)=>{
+
+let price=parseFloat(p.value)
+let qty=parseFloat(qtys[i].value)
+
+if(!price||!qty) return
+
+if(i<buyCols){
+
+buyQty+=qty
+buyCost+=price*qty
+
+}else{
+
+sellQty+=qty
+
+}
+
+})
+
+let remain=buyQty-sellQty
+
+r.querySelector(".sl").innerText=remain
+
+if(buyQty>0){
+
+let avg=buyCost/buyQty
+r.querySelector(".avg").innerText=avg.toFixed(2)
+
+}
+
+})
+
+}
+
+</script>
+
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+
+const firebaseConfig={
+
+/* DÁN FIREBASE CONFIG VÀO ĐÂY */
+const firebaseConfig = {
+  apiKey: "AIzaSyBGUy6xjBHyP7OKt9E2LM9p0kTEDaqGNY4",
+  authDomain: "stock-portfolio-42f33.firebaseapp.com",
+  databaseURL: "https://stock-portfolio-42f33-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "stock-portfolio-42f33",
+  storageBucket: "stock-portfolio-42f33.firebasestorage.app",
+  messagingSenderId: "660798273847",
+  appId: "1:660798273847:web:a5f48948a7c86e676e02b2",
+  measurementId: "G-H1LN36YVRQ"
+}
+
+firebase.initializeApp(firebaseConfig)
+
+const db=firebase.database()
+
+function saveData(){
+
+let data=[]
+
+document.querySelectorAll("#tbody tr").forEach(r=>{
+
+let row=[]
+
+r.querySelectorAll("input").forEach(i=>row.push(i.value))
+
+data.push(row)
+
+})
+
+db.ref("portfolio").set({
+
+buyCols:buyCols,
+sellCols:sellCols,
+rows:data
+
+})
+
+alert("Saved")
+
+}
+
+function loadData(){
+
+db.ref("portfolio").once("value").then(s=>{
+
+let d=s.val()
+if(!d) return
+
+buyCols=d.buyCols
+sellCols=d.sellCols
+
+rebuild()
+
+let trs=document.querySelectorAll("#tbody tr")
+
+trs.forEach((tr,i)=>{
+
+let inputs=tr.querySelectorAll("input")
+
+inputs.forEach((inp,j)=>{
+
+if(d.rows[i]) inp.value=d.rows[i][j]
+
+})
+
+})
+
+})
+
+}
+
+loadData()
+
+</script>
+
+</body>
+</html>
